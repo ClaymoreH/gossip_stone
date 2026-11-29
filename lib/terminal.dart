@@ -19,8 +19,8 @@ class Terminal {
       stdout.hasTerminal ? stdout.terminalLines : 40;
 
   // Dimensões reservadas para as artes
-  static int get artHeight => max(12, min(22, height - 10));
-  static int get artWidth => max(1, min(70, width - 4));
+  static int get artHeight => max(15, min(40, height - 14));
+  static int get artWidth => max(1, min(100, width - 4));
 
   // Aplicar cores
   static String paint(String s, String color) {
@@ -86,58 +86,78 @@ class Terminal {
     }
   }
 
-  // Exibir e redimensionar artes
-  static void art(String source, [String color = silver]) {
-    var rows = source.split('\n');
+  // Identificar espaços vazios
+  static bool isBlank(int c) {
+    return c == 32 || c == 0x2800 || c == 13 || c == 9;
+  }
 
-    // Remover linhas vazias das extremidades
-    while (rows.isNotEmpty && rows.first.trim().isEmpty) {
+  // Remover margens vazias das artes
+  static List<List<int>> trimArt(String source) {
+    final rows = source
+        .replaceAll('\r', '')
+        .split('\n')
+        .map((row) => row.runes.toList())
+        .toList();
+
+    while (rows.isNotEmpty && rows.first.every(isBlank)) {
       rows.removeAt(0);
     }
 
-    while (rows.isNotEmpty && rows.last.trim().isEmpty) {
+    while (rows.isNotEmpty && rows.last.every(isBlank)) {
       rows.removeLast();
     }
 
-    if (rows.isEmpty) return;
+    if (rows.isEmpty) return [];
 
-    final cells = rows.map((s) => s.runes.toList()).toList();
+    int left = rows.fold<int>(0, (a, b) => max(a, b.length));
+    int right = 0;
 
-    final w = cells.fold<int>(
-      0, (a, b) => max(a, b.length),
-    );
+    for (final row in rows) {
+      for (int x = 0; x < row.length; x++) {
+        if (!isBlank(row[x])) {
+          left = min(left, x);
+          right = max(right, x);
+        }
+      }
+    }
 
+    return rows.map((row) {
+      return List<int>.generate(right - left + 1, (x) {
+        final index = x + left;
+        return index < row.length ? row[index] : 32;
+      });
+    }).toList();
+  }
+
+  // Exibir e redimensionar artes
+  static void art(String source, [String color = silver]) {
+    final cells = trimArt(source);
+
+    if (cells.isEmpty) return;
+
+    final w = cells.first.length;
     final h = cells.length;
 
     if (w == 0) return;
 
-    // Identificar se a arte utiliza caracteres Braille
+    // Identificar artes Braille
     final braille = cells.expand((r) => r).every(
-      (c) => c == 32 || (c >= 0x2800 && c <= 0x28ff),
+      (c) => isBlank(c) || (c >= 0x2800 && c <= 0x28ff),
     );
 
-    // Preservar completamente as artes ASCII tradicionais
+    // Preservar artes ASCII tradicionais
     if (!braille) {
       final padding = max(0, (width - w) ~/ 2);
-      final top = max(0, (artHeight - h) ~/ 2);
-      final bottom = max(0, artHeight - h - top);
 
-      for (int i = 0; i < top; i++) {
-        print('');
-      }
-
-      for (final row in rows) {
-        print(paint('${' ' * padding}$row', color));
-      }
-
-      for (int i = 0; i < bottom; i++) {
-        print('');
+      for (final row in cells) {
+        print(paint('${' ' * padding}${String.fromCharCodes(row)}', color));
       }
 
       return;
     }
 
-    // Calcular a escala proporcional das artes Braille
+    // Calcular escala proporcional
+    // A altura possui um limite mínimo para evitar artes minúsculas
     final scale = min(
       1.0,
       min(artWidth / w, artHeight / h),
@@ -147,28 +167,17 @@ class Terminal {
     final th = max(1, (h * scale).round());
 
     final padding = max(0, (width - tw) ~/ 2);
-    final top = max(0, (artHeight - th) ~/ 2);
-    final bottom = max(0, artHeight - th - top);
 
-    // Espaçamento superior
-    for (int i = 0; i < top; i++) {
-      print('');
-    }
-
-    // Se a arte já couber, preservar o desenho original
+    // Preservar artes que já cabem na área disponível
     if (scale == 1.0) {
-      for (final row in rows) {
-        print(paint('${' ' * padding}$row', color));
-      }
-
-      for (int i = 0; i < bottom; i++) {
-        print('');
+      for (final row in cells) {
+        print(paint('${' ' * padding}${String.fromCharCodes(row)}', color));
       }
 
       return;
     }
 
-    // Organização dos pontos de um caractere Braille
+    // Organização dos pontos Braille
     const dots = [
       [1, 8],
       [2, 16],
@@ -176,21 +185,63 @@ class Terminal {
       [64, 128],
     ];
 
-    // Verificar se determinado ponto está preenchido
+    // Dimensões em pontos
+    final sourceWidth = w * 2;
+    final sourceHeight = h * 4;
+
+    final targetWidth = tw * 2;
+    final targetHeight = th * 4;
+
+    // Verificar se um ponto está preenchido
     bool pixel(int x, int y) {
-      final row = cells[y ~/ 4];
-      final column = x ~/ 2;
+      if (x < 0 || y < 0 ||
+          x >= sourceWidth || y >= sourceHeight) {
+        return false;
+      }
 
-      if (column >= row.length) return false;
-
-      final c = row[column];
+      final c = cells[y ~/ 4][x ~/ 2];
 
       return c >= 0x2800 &&
           c <= 0x28ff &&
           ((c - 0x2800) & dots[y % 4][x % 2]) != 0;
     }
 
-    // Reconstruir a arte preservando seus contornos
+    // Calcular a densidade dos pontos
+    double density(int x, int y) {
+      final sx = x * sourceWidth / targetWidth;
+      final sy = y * sourceHeight / targetHeight;
+
+      final ex = (x + 1) * sourceWidth / targetWidth;
+      final ey = (y + 1) * sourceHeight / targetHeight;
+
+      double filled = 0;
+      double total = 0;
+
+      for (int py = sy.floor(); py < ey.ceil(); py++) {
+        for (int px = sx.floor(); px < ex.ceil(); px++) {
+          final wx = max(0.0, min(ex, px + 1.0) - max(sx, px.toDouble()));
+          final wy = max(0.0, min(ey, py + 1.0) - max(sy, py.toDouble()));
+
+          final area = wx * wy;
+
+          total += area;
+
+          if (pixel(px, py)) {
+            filled += area;
+          }
+        }
+      }
+
+      return total == 0 ? 0.0 : filled / total;
+    }
+
+    // Ajustar a densidade conforme a redução
+    final threshold = max(0.10, min(0.30, scale * 0.35));
+
+    final rendered = <String>[];
+    bool hasPixels = false;
+
+    // Reconstruir a arte
     for (int y = 0; y < th; y++) {
       final line = StringBuffer();
 
@@ -199,44 +250,40 @@ class Terminal {
 
         for (int dy = 0; dy < 4; dy++) {
           for (int dx = 0; dx < 2; dx++) {
-            final sx = ((x * 2 + dx) * w / tw).floor();
-            final sy = ((y * 4 + dy) * h / th).floor();
+            final px = x * 2 + dx;
+            final py = y * 4 + dy;
 
-            final ex = min(
-              w * 2,
-              ((x * 2 + dx + 1) * w / tw).ceil(),
-            );
-
-            final ey = min(
-              h * 4,
-              ((y * 4 + dy + 1) * h / th).ceil(),
-            );
-
-            bool filled = false;
-
-            for (int py = sy; py < ey; py++) {
-              for (int px = sx; px < ex; px++) {
-                if (pixel(px, py)) {
-                  filled = true;
-                }
-              }
-            }
-
-            if (filled) {
+            if (density(px, py) >= threshold) {
               bits |= dots[dy][dx];
             }
           }
         }
 
+        if (bits != 0) {
+          hasPixels = true;
+        }
+
         line.writeCharCode(0x2800 + bits);
       }
 
-      print(paint('${' ' * padding}${line.toString()}', color));
+      rendered.add(line.toString());
     }
 
-    // Espaçamento inferior
-    for (int i = 0; i < bottom; i++) {
-      print('');
+    // Caso a redução elimine completamente a arte,
+    // exibir o desenho original
+    if (!hasPixels) {
+      final originalPadding = max(0, (width - w) ~/ 2);
+
+      for (final row in cells) {
+        print(paint('${' ' * originalPadding}${String.fromCharCodes(row)}', color));
+      }
+
+      return;
+    }
+
+    // Exibir a arte redimensionada
+    for (final row in rendered) {
+      print(paint('${' ' * padding}$row', color));
     }
   }
 }

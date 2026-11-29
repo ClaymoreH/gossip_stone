@@ -11,7 +11,7 @@ void play(String name) {
   for(var c=0;c<chapters.length;c++) {
     Terminal.clear();
     Terminal.center('CAPÍTULO ${c+1}',colors[c]);
-    Terminal.art([Artwork.triforce,Artwork.moon,Artwork.stone][c],colors[c]);
+    Terminal.art([Artwork.triforce,Artwork.mask,Artwork.ocarina][c],colors[c]);
     Terminal.center(titles[c],colors[c]);
     Terminal.pause();
     final questions=chapters[c].toList()..shuffle();
