@@ -1,122 +1,43 @@
-import 'dart:io';
-import '../lib/artwork.dart';
-import '../lib/questions.dart';
-import '../lib/terminal.dart';
+import 'package:gossip_stone/artwork.dart';
+import 'package:gossip_stone/terminal.dart';
+import 'package:gossip_stone/game.dart';
 
 void main() {
-  Terminal.clear();
-
-  Terminal.art(Artwork.stone);
-  Terminal.center('GOSSIP STONE');
-  Terminal.center('Secrets of Hyrule and Termina');
-  Terminal.divider();
-
-  stdout.write('\nDigite seu nome: ');
-  String nome = stdin.readLineSync()?.trim() ?? '';
-
-  while (nome.isEmpty) {
-    stdout.write('Digite um nome válido: ');
-    nome = stdin.readLineSync()?.trim() ?? '';
-  }
-
-  int pontos = 0;
-
-  List<String> letras = ['A', 'B', 'C', 'D'];
-
-  // Reunir todas as perguntas dos capítulos
-  List<Question> perguntas = [];
-
-  for (final chapter in chapters) {
-    perguntas.addAll(chapter);
-  }
-
-  print('\nBem-vindo, $nome!');
-  print('Descubra os segredos de Hyrule e Termina.');
-
-  Terminal.pause();
-
-  // Executar o quiz
-  for (int i = 0; i < perguntas.length; i++) {
+  while(true) {
     Terminal.clear();
-
-    Question pergunta = perguntas[i];
-
-    Terminal.center('GOSSIP STONE');
     Terminal.divider();
-    Terminal.center('Pergunta ${i + 1}/${perguntas.length}');
-    Terminal.center('Pontuação: $pontos');
-
-    Terminal.art(pergunta.art);
-
-    print('\nDizem que...');
-    print(pergunta.prompt);
-    print('');
-
-    for (int j = 0; j < pergunta.options.length; j++) {
-      print('[${letras[j]}] ${pergunta.options[j]}');
-    }
-
-    String resposta = lerResposta();
-
-    if (resposta == letras[pergunta.answer]) {
-      print('\nResposta correta!');
-      pontos++;
+    Terminal.center('G O S S I P   S T O N E',Terminal.gold);
+    Terminal.center('Secrets of Hyrule and Termina');
+    Terminal.divider();
+    Terminal.art(Artwork.stone);
+    Terminal.center('Boing-oing!',Terminal.gold);
+    Terminal.center('Dizem que toda lenda guarda um segredo...');
+    print('\n  [1] Ouvir os rumores\n  [2] Como jogar\n  [3] Créditos\n  [0] Partir');
+    final option=Terminal.choose('  > ',['1','2','3','0']);
+    if(option==null || option=='0') break;
+    Terminal.clear();
+    if(option=='1') {
+      Terminal.art(Artwork.link,Terminal.green);
+      Terminal.type('Um viajante... Como devo chamá-lo?');
+      var name=Terminal.read('Seu nome: ');
+      while(name!=null && name.isEmpty) { name=Terminal.read('Digite seu nome: '); }
+      if(name==null) break;
+      Terminal.type('Então, $name... vamos descobrir sua sabedoria.',Terminal.gold);
+      Terminal.pause();
+      do { play(name!); } while(Terminal.choose('Jogar novamente? [S/N] ',['S','N'])=='S');
+    } else if(option=='2') {
+      Terminal.art(Artwork.fairy,Terminal.blue);
+      print('Responda aos 15 rumores usando A, B, C ou D.\nCada acerto vale um ponto. Os corações representam sua sabedoria acumulada.\nAs perguntas são embaralhadas dentro de cada capítulo.\nApós cada resposta, você verá uma explicação.');
+      Terminal.pause();
     } else {
-      print('\nResposta incorreta!');
-      print('Alternativa correta: ${letras[pergunta.answer]}');
-      print(pergunta.options[pergunta.answer]);
+      Terminal.art(Artwork.triforce,Terminal.gold);
+      Terminal.center('Gossip Stone — Desenvolvimento Mobile');
+      Terminal.center('Desafio 2 — Dart');
+      Terminal.center('Maria Fernanda de Sousa Costa');
+      Terminal.center('Projeto de fã inspirado em The Legend of Zelda.');
+      Terminal.pause();
     }
-
-    print(pergunta.explanation);
-
-    Terminal.pause();
   }
-
-  mostrarResultado(nome, pontos, perguntas.length);
-}
-
-// Validar a resposta do jogador
-String lerResposta() {
-  List<String> letras = ['A', 'B', 'C', 'D'];
-
-  while (true) {
-    stdout.write('\nSua resposta: ');
-
-    String? resposta = stdin.readLineSync();
-
-    if (resposta == null) exit(0);
-
-    resposta = resposta.trim().toUpperCase();
-
-    if (letras.contains(resposta)) {
-      return resposta;
-    }
-
-    print('Alternativa inválida. Escolha A, B, C ou D.');
-  }
-}
- 
-// Apresentar o resultado final
-void mostrarResultado(String nome, int pontos, int total) {
   Terminal.clear();
-
-  Terminal.art(Artwork.triforce);
-  Terminal.center('QUIZ FINALIZADO');
-  Terminal.divider();
-
-  Terminal.center('Jogador: $nome');
-  Terminal.center('Acertos: $pontos/$total');
-  Terminal.center('Desempenho: ${(pontos / total * 100).round()}%');
-
-  print('');
-
-  if (pontos == total) {
-    Terminal.center('Excelente! Você revelou todos os segredos!');
-  } else if (pontos >= 10) {
-    Terminal.center('Você conhece muito sobre Hyrule e Termina!');
-  } else if (pontos >= 5) {
-    Terminal.center('Muito bem! Ainda existem segredos para descobrir.');
-  } else {
-    Terminal.center('Sua jornada está apenas começando.');
-  }
-} 
+  Terminal.center('Que as deusas iluminem seu caminho.',Terminal.gold);
+}

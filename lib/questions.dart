@@ -12,7 +12,7 @@ const chapters = <List<Question>>[
     Question('No Forest Temple, quem desperta como sábia após a derrota de Phantom Ganon?', ['Saria','Malon','Impa','Nabooru'],0,'Saria é a sábia da floresta.',Artwork.fairy),
     Question('Qual instrumento permite a Link abrir a Door of Time ao tocar a Song of Time, após reunir as pedras espirituais?', ['Fairy Ocarina','Goron Drums','Goddess Harp','Ocarina of Time'],3,'Zelda entrega a Ocarina of Time durante sua fuga do castelo.',Artwork.link),
     Question('No confronto final, qual fragmento da Triforce está associado a Ganondorf?', ['Sabedoria','Coragem','Poder','Tempo'],2,'Ganondorf possui a Triforce do Poder.',Artwork.triforce),
-  ], 
+  ],
   [
     Question('O que Link precisa fazer para desacelerar o fluxo do tempo em Termina?', ['Tocar a Song of Double Time','Tocar a Inverted Song of Time','Vestir a Mask of Truth','Dormir no Stock Pot Inn'],1,'A Inverted Song of Time é a Song of Time tocada ao contrário.',Artwork.clock),
     Question('Qual é a função dos quatro gigantes na batalha final de Termina?', ['Restaurar a ocarina','Destruir Clock Town','Impedir a queda da Lua','Criar a Fierce Deity Mask'],2,'Os gigantes seguram a Lua quando são convocados pela Oath to Order.',Artwork.moon),
