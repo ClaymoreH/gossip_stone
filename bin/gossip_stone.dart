@@ -34,7 +34,7 @@ void main() {
       Terminal.center('Gossip Stone — Desenvolvimento Mobile');
       Terminal.center('Desafio 2 — Dart');
       Terminal.center('Maria Fernanda de Sousa Costa');
-      Terminal.center('Projeto de fã inspirado em The Legend of Zelda.');
+      Terminal.center('༺𓆩༒︎𓆪༻༺𓆩༒︎𓆪༻༺𓆩༒︎𓆪༻༺𓆩༒︎𓆪༻');
       Terminal.pause();
     }
   }

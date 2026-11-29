@@ -4,7 +4,7 @@ class Question {
   final List<String> options;
   final int answer;
   const Question(this.prompt,this.options,this.answer,this.explanation,this.art);
-}
+} 
 const chapters = <List<Question>>[
   [
     Question('Ao retirar a Master Sword, Link permanece selado por sete anos. Por quê?', ['Ganondorf o amaldiçoou','A espada exigia um sacrifício','Ele ainda era jovem demais para ser o Herói do Tempo','Zelda o enviou ao futuro'],2,'Rauru explica que Link ainda não tinha idade para cumprir seu destino.',Artwork.sword),
